@@ -1,0 +1,21 @@
+{
+  "name": "HERO s FOOTBALL",
+  "short_name": "HERO FOOTBALL",
+  "description": "لعبة كرة قدم متكاملة: ضربات جزاء، 11 ضد 11، مسيرة احترافية، Master League، واللعب مع الأصدقاء",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071426",
+  "theme_color": "#071426",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
