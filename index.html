@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>HERO s FOOTBALL</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #1e293b;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .title {
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .badge {
+      background: #0f172a;
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-install {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    .btn-restart {
+      background: #22c55e;
+      color: #0f172a;
+    }
+
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 260px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid #334155;
+      background: #15803d;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .pad {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 14px;
+      padding: 14px 8px;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pad:active {
+      background: #22c55e;
+      color: #0f172a;
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="title">⚽ HERO s FOOTBALL</div>
+      <div class="stats">
+        <div class="badge">الأهداف: <span id="goals">0</span></div>
+        <div class="badge">الوقت: <span id="time">60</span>s</div>
+      </div>
+      <div class="actions">
+        <button id="installBtn" class="btn btn-install" style="display:none;">تثبيت</button>
+        <button id="restartBtn" class="btn btn-restart">إعادة</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div class="controls">
+      <button class="pad" data-move="up">▲</button>
+      <button class="pad" data-move="down">▼</button>
+      <button class="pad" data-move="left">◀</button>
+      <button class="pad" data-move="right">▶</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const goalsEl = document.getElementById("goals");
+      const timeEl = document.getElementById("time");
+      const restartBtn = document.getElementById("restartBtn");
+      const installBtn = document.getElementById("installBtn");
+
+      let goals = 0;
+      let timeLeft = 60;
+      let timerId = null;
+
+      const keys = {
+        up: false,
+        down: false,
+        left: false,
+        right: false
+      };
+
+      const player = {
+        x: 150,
+        y: 160,
+        r: 18,
+        speed: 4.5
+      };
+
+      const ball = {
+        x: 240,
+        y: 160,
+        r: 12,
+        vx: 0,
+        vy: 0
+      };
+
+      function getGoalRect() {
+        const w = Math.max(28, canvas.width * 0.06);
+        const h = Math.min(130, canvas.height * 0.42);
+        return {
+          x: canvas.width - w - 12,
+          y: (canvas.height - h) / 2,
+          w: w,
+          h: h
+        };
+      }
+
+      function resetPositions() {
+        player.x = canvas.width * 0.28;
+        player.y = canvas.height * 0.5;
+        ball.x = canvas.width * 0.44;
+        ball.y = canvas.height * 0.5;
+        ball.vx = 0;
+        ball.vy = 0;
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(320, Math.floor(rect.width));
+        canvas.height = Math.max(220, Math.floor(rect.height));
+        resetPositions();
+      }
+
+      function resetMatch() {
+        goals = 0;
+        timeLeft = 60;
+        goalsEl.textContent = goals;
+        timeEl.textContent = timeLeft;
+        resetPositions();
+
+        if (timerId) {
+          clearInterval(timerId);
+        }
+
+        timerId = setInterval(() => {
+          if (timeLeft > 0) {
+            timeLeft -= 1;
+            timeEl.textContent = timeLeft;
+          }
+        }, 1000);
+      }
+
+      function update() {
+        let dxInput = 0;
+        let dyInput = 0;
+
+        if (keys.up) dyInput -= 1;
+        if (keys.down) dyInput += 1;
+        if (keys.left) dxInput -= 1;
+        if (keys.right) dxInput += 1;
+
+        if (dxInput !== 0 || dyInput !== 0) {
+          const mag = Math.hypot(dxInput, dyInput);
+          player.x += (dxInput / mag) * player.speed;
+          player.y += (dyInput / mag) * player.speed;
+        }
+
+        player.x = Math.max(player.r + 12, Math.min(canvas.width - player.r - 12, player.x));
+        player.y = Math.max(player.r + 12, Math.min(canvas.height - player.r - 12, player.y));
+
+        const dxBall = ball.x - player.x;
+        const dyBall = ball.y - player.y;
+        const dist = Math.hypot(dxBall, dyBall);
+        const minDist = player.r + ball.r;
+
+        if (dist > 0 && dist < minDist) {
+          const nx = dxBall / dist;
+          const ny = dyBall / dist;
+          ball.x = player.x + nx * (minDist + 1);
+          ball.y = player.y + ny * (minDist + 1);
+          ball.vx = nx * 8;
+          ball.vy = ny * 8;
+        }
+
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+        ball.vx *= 0.96;
+        ball.vy *= 0.96;
+
+        if (ball.y - ball.r < 12) {
+          ball.y = 12 + ball.r;
+          ball.vy *= -0.8;
+        }
+        if (ball.y + ball.r > canvas.height - 12) {
+          ball.y = canvas.height - 12 - ball.r;
+          ball.vy *= -0.8;
+        }
+        if (ball.x - ball.r < 12) {
+          ball.x = 12 + ball.r;
+          ball.vx *= -0.8;
+        }
+        if (ball.x + ball.r > canvas.width - 12) {
+          ball.x = canvas.width - 12 - ball.r;
+          ball.vx *= -0.8;
+        }
+
+        const goal = getGoalRect();
+        if (
+          ball.x + ball.r > goal.x &&
+          ball.y > goal.y &&
+          ball.y < goal.y + goal.h
+        ) {
+          goals += 1;
+          goalsEl.textContent = goals;
+          resetPositions();
+        }
+      }
+
+      function drawPitch() {
+        ctx.fillStyle = "#15803d";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2, 12);
+        ctx.lineTo(canvas.width / 2, canvas.height - 12);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(
+          canvas.width / 2,
+          canvas.height / 2,
+          Math.min(55, canvas.height * 0.18),
+          0,
+          Math.PI * 2
+        );
+        ctx.stroke();
+
+        const goal = getGoalRect();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+        ctx.fillRect(goal.x, goal.y, goal.w, goal.h);
+        ctx.strokeRect(goal.x, goal.y, goal.w, goal.h);
+      }
+
+      function draw() {
+        drawPitch();
+
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#0f172a";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#0f172a";
+        ctx.stroke();
+      }
+
+      function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = true;
+        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = true;
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = false;
+        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = false;
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+      });
+
+      document.querySelectorAll(".pad").forEach((btn) => {
+        const dir = btn.dataset.move;
+        const setMove = (state) => {
+          keys[dir] = state;
+        };
+        btn.addEventListener("pointerdown", () => setMove(true));
+        btn.addEventListener("pointerup", () => setMove(false));
+        btn.addEventListener("pointerleave", () => setMove(false));
+        btn.addEventListener("pointercancel", () => setMove(false));
+      });
+
+      restartBtn.addEventListener("click", resetMatch);
+
+      let deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.style.display = "inline-block";
+      });
+
+      installBtn.addEventListener("click", async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        installBtn.style.display = "none";
+      });
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+      resetMatch();
+      gameLoop();
+    })();
+  </script>
+</body>
+</html>
