@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" x2="1" y2="1">
+      <stop stop-color="#fff1a8"/>
+      <stop offset=".48" stop-color="#facc15"/>
+      <stop offset="1" stop-color="#92400e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#071426"/>
+  <path d="M0 0h256v512H0z" fill="#38bdf8" opacity=".22"/>
+  <path d="M256 0h256v512H256z" fill="#dc2626" opacity=".24"/>
+  <circle cx="256" cy="220" r="142" fill="url(#g)" stroke="#fff3b0" stroke-width="12"/>
+  <path d="M256 142l46 33-18 54h-56l-18-54zM145 211l53-8 30 47-34 45-55-18zM367 211l-53-8-30 47 34 45 55-18zM211 324l45-20 45 20-9 55h-72z" fill="#182235" stroke="#fff0a6" stroke-width="7"/>
+  <text x="256" y="430" text-anchor="middle" font-family="Arial,sans-serif" font-size="47" font-weight="900" fill="#fff">HERO s</text>
+  <text x="256" y="474" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="900" letter-spacing="3" fill="#facc15">FOOTBALL</text>
+</svg>
